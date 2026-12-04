@@ -261,6 +261,12 @@ jobs:
   # (libs nest one or two levels deep), topo-sorts the packages by their
   # dependencies, and publishes each to every registry it's given, skipping a
   # version that is already there.
+  #
+  # registry.npmjs.org takes no token: npm publishes through trusted
+  # publishing (OIDC), so the job needs `id-token: write`, and every package
+  # names this repository and publish-master.yml as its trusted publisher on
+  # npmjs.com (#112). GitHub Packages has no trusted publishing and keeps
+  # github.token.
   publish-libs:
     name: publish-libs
     needs: [build, tests]
@@ -290,13 +296,12 @@ jobs:
           plan: ${{ needs.build.outputs.plan }}
 
       - name: Publish to NPM + GitHub Packages
-        # Pinned to b08fbdd (v1.1.0): the v3 tag predates this action.
-        uses: MintPlayer/github-actions/publish-npm-packages@b08fbddf0b285a8633ac138b89d79ceb8cc8c888
+        uses: MintPlayer/github-actions/publish-npm-packages@publish-npm-packages-v1
         with:
           folder: dist/libs
           registries: |
             [
-              { "url": "https://registry.npmjs.org", "token": "${{ secrets.PUBLISH_TO_NPMJS }}" },
+              { "url": "https://registry.npmjs.org" },
               { "url": "https://npm.pkg.github.com", "token": "${{ github.token }}" }
             ]
 
